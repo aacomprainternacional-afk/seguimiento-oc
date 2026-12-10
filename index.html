@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento Órdenes de Compra de Importación</title>
+<style>
+  :root{
+    --azul:#1d4ed8; --azul-osc:#1e3a8a; --rojo:#dc2626; --verde:#15803d;
+    --fondo:#f1f5f9; --borde:#e2e8f0; --texto:#0f172a; --gris:#64748b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto)}
+  header{background:var(--azul-osc);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  header h1{font-size:18px;margin:0;font-weight:600}
+  header .usuario{font-size:14px;display:flex;align-items:center;gap:10px}
+  header button{background:transparent;border:1px solid #93c5fd;color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}
+  main{max-width:980px;margin:0 auto;padding:20px 14px 40px}
+  .tarjeta{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .centro{max-width:380px;margin:40px auto}
+  .centro h2{margin:0 0 4px;color:var(--azul-osc)}
+  .sub{color:var(--gris);margin:0 0 18px;font-size:14px}
+  label{display:block;font-size:13px;color:var(--gris);margin:12px 0 4px}
+  input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
+  input:focus{outline:2px solid #93c5fd;border-color:var(--azul)}
+  input.pin{letter-spacing:12px;text-align:center;font-size:26px;font-weight:600}
+  .btn{display:inline-block;width:100%;padding:12px;border:0;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-azul{background:var(--azul);color:#fff}
+  .btn-rojo{background:var(--rojo);color:#fff}
+  .btn-borde{background:#fff;color:var(--azul);border:2px solid var(--azul)}
+  .enlace{background:none;border:0;color:var(--azul);cursor:pointer;font-size:14px;padding:0;margin-top:12px;text-decoration:underline}
+  .msg{margin-top:12px;font-size:14px;min-height:18px}
+  .msg.error{color:var(--rojo)} .msg.ok{color:var(--verde)}
+  .hola{font-size:20px;font-weight:600;margin:0 0 2px}
+  .buscador{display:flex;gap:10px}
+  .buscador input{flex:1;font-size:18px}
+  .buscador .btn{width:auto;margin:0;padding:12px 22px}
+  .resultado{margin-top:18px;border-top:1px solid var(--borde);padding-top:16px}
+  .datos{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 20px}
+  .dato small{display:block;color:var(--gris);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .dato span{font-size:16px;font-weight:600}
+  .dato.fecha span{font-size:22px;color:var(--azul-osc)}
+  .acciones{display:flex;gap:12px;margin-top:6px}
+  .acciones .btn{font-size:18px;padding:16px}
+  .aviso{display:inline-block;margin-top:12px;font-size:13px;padding:4px 10px;border-radius:20px;background:#dbeafe;color:var(--azul-osc)}
+  .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .b-abierta{background:#dbeafe;color:var(--azul-osc)}
+  .b-cerrada{background:#dcfce7;color:var(--verde)}
+  .atraso{color:var(--rojo);font-weight:600} .adelanto{color:var(--verde);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:var(--gris);font-weight:600;font-size:12px;text-transform:uppercase;padding:8px;border-bottom:2px solid var(--borde)}
+  td{padding:10px 8px;border-bottom:1px solid var(--borde);vertical-align:top}
+  tr.cerrada td{background:#f8fafc;color:var(--gris)}
+  .mini{background:none;border:1px solid var(--rojo);color:var(--rojo);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
+  .vacio{color:var(--gris);text-align:center;padding:20px}
+  .pie{color:var(--gris);font-size:12px;text-align:right;margin-top:8px}
+  .oculto{display:none!important}
+  .cargando{opacity:.6;pointer-events:none}
+  @media (max-width:640px){
+    .datos{grid-template-columns:1fr}
+    .acciones{flex-direction:column}
+    header h1{font-size:15px}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tr{border:1px solid var(--borde);border-radius:10px;margin-bottom:10px;padding:6px 4px;background:#fff}
+    td{border:0;padding:4px 8px}
+    td::before{content:attr(data-t);display:block;font-size:11px;color:var(--gris);text-transform:uppercase}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Seguimiento Órdenes de Compra de Importación</h1>
+  <div class="usuario oculto" id="barraUsuario">
+    <span id="nombreBarra"></span>
+    <button onclick="salir()">Salir</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ========== LOGIN ========== -->
+  <section id="vLogin" class="tarjeta centro oculto">
+    <div id="loginRecordado" class="oculto">
+      <p class="hola">Hola, <span id="nombreRecordado"></span></p>
+      <p class="sub" id="emailRecordado"></p>
+    </div>
+    <div id="loginNuevo">
+      <h2>Ingresar</h2>
+      <p class="sub">Sigue tus órdenes y recibe un correo cuando cambie la fecha de llegada.</p>
+      <label for="loginEmail">Correo</label>
+      <input id="loginEmail" type="email" autocomplete="email" placeholder="nombre@empresa.com">
+    </div>
+    <label for="loginPin">PIN (4 dígitos)</label>
+    <input id="loginPin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">
+    <button class="btn btn-azul" id="btnEntrar" onclick="entrar()">Entrar</button>
+    <div class="msg" id="msgLogin"></div>
+    <button class="enlace" id="btnOtroUsuario" onclick="otroUsuario()">¿No eres tú? Usar otro correo</button><br>
+    <button class="enlace" onclick="recuperar()">Olvidé mi PIN</button>
+    <button class="btn btn-borde" onclick="mostrar('vRegistro')">Registrarse como seguidor nuevo</button>
+  </section>
+
+  <!-- ========== REGISTRO ========== -->
+  <section id="vRegistro" class="tarjeta centro oculto">
+    <h2>Registro de seguidor</h2>
+    <p class="sub">Crea tu perfil para seguir órdenes de compra.</p>
+    <label for="regNombre">Nombre</label>
+    <input id="regNombre" autocomplete="name">
+    <label for="regEmail">Correo (aquí te llegan los avisos)</label>
+    <input id="regEmail" type="email" autocomplete="email">
+    <label for="regPin">PIN de 4 dígitos</label>
+    <input id="regPin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <label for="regPin2">Repite el PIN</label>
+    <input id="regPin2" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <button class="btn btn-azul" id="btnRegistrar" onclick="registrar()">Crear perfil</button>
+    <div class="msg" id="msgRegistro"></div>
+    <button class="enlace" onclick="mostrar('vLogin')">← Ya tengo perfil</button>
+  </section>
+
+  <!-- ========== PRINCIPAL ========== -->
+  <section id="vPrincipal" class="oculto">
+    <div class="tarjeta">
+      <label for="txtPO" style="margin-top:0">Buscar orden de compra</label>
+      <div class="buscador">
+        <input id="txtPO" inputmode="numeric" placeholder="Número de PO, ej. 51164">
+        <button class="btn btn-azul" id="btnBuscar" onclick="buscar()">Buscar</button>
+      </div>
+      <div class="msg" id="msgBuscar"></div>
+
+      <div id="resultado" class="resultado oculto">
+        <div class="datos">
+          <div class="dato"><small>PO</small><span id="rPO"></span></div>
+          <div class="dato"><small>Proveedor</small><span id="rProveedor"></span></div>
+          <div class="dato"><small>Proyecto / Comentario</small><span id="rProyecto"></span></div>
+          <div class="dato"><small>Orden asociada</small><span id="rRef"></span></div>
+          <div class="dato fecha"><small>Fecha de llegada</small><span id="rFecha"></span></div>
+          <div class="dato"><small>Estado</small><span id="rEstado"></span></div>
+        </div>
+        <div class="acciones">
+          <button class="btn btn-azul" id="btnSeguir" onclick="seguir()">SEGUIR</button>
+          <button class="btn btn-rojo" id="btnDesligar" onclick="desligar(ordenActual.po)">DESLIGAR</button>
+        </div>
+        <div id="avisoSiguiendo" class="aviso oculto">✓ Ya sigues esta orden: te avisaremos por correo si cambia la fecha</div>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h3 style="margin:0 0 12px;color:var(--azul-osc)">Órdenes que estoy siguiendo</h3>
+      <table>
+        <thead><tr>
+          <th>PO</th><th>Proveedor</th><th>Proyecto</th><th>Orden asociada</th>
+          <th>Fecha de llegada</th><th>Último cambio</th><th>Estado</th><th></th>
+        </tr></thead>
+        <tbody id="tablaMias"></tbody>
+      </table>
+      <div class="pie" id="ultimaCarga"></div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ===== CONFIGURA AQUÍ la URL de tu Apps Script (Implementar → Aplicación web) =====
+const API_URL = 'https://script.google.com/macros/s/AKfycbyRnX969i_Pmz98qPNq2gJQXIODK3VsfJX5UtRJ9wcyZPbt2BY5yRCX7eTju96GsfjJ/exec';
+
+const $ = id => document.getElementById(id);
+let sesion = JSON.parse(sessionStorage.getItem('oc_sesion') || 'null');
+let recordado = JSON.parse(localStorage.getItem('oc_ultimo') || 'null');
+let ordenActual = null;
+
+async function api(datos, boton) {
+  if (boton) boton.classList.add('cargando');
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(datos) });
+    const j = await r.json();
+    if (j.salir) { salir(); }
+    return j;
+  } catch (e) {
+    return { ok: false, error: 'No hay conexión con el servidor' };
+  } finally {
+    if (boton) boton.classList.remove('cargando');
+  }
+}
+
+function msg(id, texto, tipo) { const m = $(id); m.textContent = texto || ''; m.className = 'msg ' + (tipo || ''); }
+
+function mostrar(vista) {
+  ['vLogin', 'vRegistro', 'vPrincipal'].forEach(v => $(v).classList.toggle('oculto', v !== vista));
+  $('barraUsuario').classList.toggle('oculto', vista !== 'vPrincipal');
+  if (vista === 'vLogin') prepararLogin();
+}
+
+function prepararLogin() {
+  const hay = !!recordado;
+  $('loginRecordado').classList.toggle('oculto', !hay);
+  $('loginNuevo').classList.toggle('oculto', hay);
+  $('btnOtroUsuario').classList.toggle('oculto', !hay);
+  if (hay) { $('nombreRecordado').textContent = recordado.nombre; $('emailRecordado').textContent = recordado.email; }
+  $('loginPin').value = '';
+  msg('msgLogin', '');
+  setTimeout(() => (hay ? $('loginPin') : $('loginEmail')).focus(), 50);
+}
+
+function otroUsuario() { recordado = null; prepararLogin(); }
+
+function soloDigitos(el) { el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 4); }); }
+['loginPin', 'regPin', 'regPin2'].forEach(id => soloDigitos($(id)));
+$('loginPin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+$('loginPin').addEventListener('input', e => { if (e.target.value.length === 4 && recordado) entrar(); });
+$('txtPO').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+
+function iniciarSesion(r) {
+  sesion = { token: r.token, nombre: r.nombre, email: r.email };
+  recordado = { nombre: r.nombre, email: r.email };
+  sessionStorage.setItem('oc_sesion', JSON.stringify(sesion));
+  localStorage.setItem('oc_ultimo', JSON.stringify(recordado));
+  $('nombreBarra').textContent = r.nombre;
+  mostrar('vPrincipal');
+  cargarMias();
+  $('txtPO').focus();
+}
+
+async function entrar() {
+  const email = recordado ? recordado.email : $('loginEmail').value.trim();
+  const pin = $('loginPin').value;
+  if (!email) return msg('msgLogin', 'Escribe tu correo', 'error');
+  if (pin.length !== 4) return msg('msgLogin', 'El PIN es de 4 dígitos', 'error');
+  msg('msgLogin', 'Entrando…');
+  const r = await api({ accion: 'login', email, pin }, $('btnEntrar'));
+  if (!r.ok) { $('loginPin').value = ''; return msg('msgLogin', r.error, 'error'); }
+  iniciarSesion(r);
+}
+
+async function recuperar() {
+  const email = recordado ? recordado.email : $('loginEmail').value.trim();
+  if (!email) return msg('msgLogin', 'Escribe tu correo primero', 'error');
+  msg('msgLogin', 'Enviando…');
+  const r = await api({ accion: 'recuperar', email });
+  msg('msgLogin', r.ok ? r.mensaje : r.error, r.ok ? 'ok' : 'error');
+}
+
+async function registrar() {
+  const nombre = $('regNombre').value.trim(), email = $('regEmail').value.trim();
+  const pin = $('regPin').value, pin2 = $('regPin2').value;
+  if (!nombre || !email) return msg('msgRegistro', 'Completa nombre y correo', 'error');
+  if (pin.length !== 4) return msg('msgRegistro', 'El PIN debe ser de 4 dígitos', 'error');
+  if (pin !== pin2) return msg('msgRegistro', 'Los PIN no coinciden', 'error');
+  msg('msgRegistro', 'Creando perfil…');
+  const r = await api({ accion: 'registrar', nombre, email, pin }, $('btnRegistrar'));
+  if (!r.ok) return msg('msgRegistro', r.error, 'error');
+  iniciarSesion(r);
+}
+
+function salir() {
+  sesion = null;
+  sessionStorage.removeItem('oc_sesion');
+  $('resultado').classList.add('oculto');
+  mostrar('vLogin');
+}
+
+// ===== Formatos =====
+function fecha(iso) { if (!iso) return '—'; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function cambioTxt(o) {
+  if (!o.ultimoCambio) return '<span style="color:var(--gris)">Sin cambios</span>';
+  const d = o.dias;
+  let t = d === null ? 'Fecha modificada' : d > 0 ? `▲ Atraso ${d} día${d === 1 ? '' : 's'}` : d < 0 ? `▼ Adelanto ${-d} día${d === -1 ? '' : 's'}` : 'Misma fecha';
+  const cls = d > 0 ? 'atraso' : d < 0 ? 'adelanto' : '';
+  return `<span class="${cls}">${t}</span><br><small style="color:var(--gris)">antes ${fecha(o.fechaAnterior)} · ${fecha(o.ultimoCambio)}</small>`;
+}
+function estadoTxt(o) {
+  return o.estado === 'CERRADA'
+    ? '<span class="badge b-cerrada">Orden cerrada y cargada a inventario</span>'
+    : `<span class="badge b-abierta">Abierta</span>${o.status ? `<br><small style="color:var(--gris)">${esc(o.status)}</small>` : ''}`;
+}
+
+// ===== Buscar / seguir =====
+async function buscar() {
+  const po = $('txtPO').value.trim();
+  if (!po) return msg('msgBuscar', 'Escribe el número de PO', 'error');
+  msg('msgBuscar', 'Buscando…');
+  $('resultado').classList.add('oculto');
+  const r = await api({ accion: 'buscar', token: sesion.token, po }, $('btnBuscar'));
+  if (!r.ok) return msg('msgBuscar', r.error, 'error');
+  msg('msgBuscar', '');
+  ordenActual = r.orden;
+  const o = r.orden;
+  $('rPO').textContent = o.po;
+  $('rProveedor').textContent = o.proveedor || '—';
+  $('rProyecto').textContent = o.proyecto || '—';
+  $('rRef').textContent = o.referencia || '—';
+  $('rFecha').textContent = fecha(o.fechaEntrega);
+  $('rEstado').innerHTML = estadoTxt(o);
+  pintarBotones(r.siguiendo, o.estado === 'CERRADA');
+  $('resultado').classList.remove('oculto');
+}
+
+function pintarBotones(siguiendo, cerrada) {
+  $('btnSeguir').disabled = siguiendo || cerrada;
+  $('btnDesligar').disabled = !siguiendo;
+  $('avisoSiguiendo').classList.toggle('oculto', !siguiendo);
+}
+
+async function seguir() {
+  const r = await api({ accion: 'seguir', token: sesion.token, po: ordenActual.po }, $('btnSeguir'));
+  if (!r.ok) return msg('msgBuscar', r.error, 'error');
+  pintarBotones(true, false);
+  cargarMias();
+}
+
+async function desligar(po) {
+  if (!confirmarDesligar(po)) return;
+  const r = await api({ accion: 'desligar', token: sesion.token, po });
+  if (!r.ok) return msg('msgBuscar', r.error, 'error');
+  if (ordenActual && ordenActual.po === po) pintarBotones(false, ordenActual.estado === 'CERRADA');
+  cargarMias();
+}
+function confirmarDesligar(po) { return window.confirm(`¿Dejar de seguir la PO ${po}? Ya no recibirás avisos de esta orden.`); }
+
+async function cargarMias() {
+  const r = await api({ accion: 'misOrdenes', token: sesion.token });
+  const tb = $('tablaMias');
+  if (!r.ok) { tb.innerHTML = `<tr><td colspan="8" class="vacio">${esc(r.error)}</td></tr>`; return; }
+  $('ultimaCarga').textContent = r.ultimaCarga ? 'Datos de SAP actualizados: ' + r.ultimaCarga : '';
+  if (!r.ordenes.length) { tb.innerHTML = '<tr><td colspan="8" class="vacio">Aún no sigues ninguna orden. Búscala arriba y presiona SEGUIR.</td></tr>'; return; }
+  tb.innerHTML = r.ordenes.map(o => `
+    <tr class="${o.estado === 'CERRADA' ? 'cerrada' : ''}">
+      <td data-t="PO"><b>${esc(o.po)}</b></td>
+      <td data-t="Proveedor">${esc(o.proveedor)}</td>
+      <td data-t="Proyecto">${esc(o.proyecto)}</td>
+      <td data-t="Orden asociada">${esc(o.referencia)}</td>
+      <td data-t="Fecha de llegada"><b>${o.estado === 'CERRADA' ? '—' : fecha(o.fechaEntrega)}</b></td>
+      <td data-t="Último cambio">${o.estado === 'CERRADA' ? (o.fechaCierre ? 'Cerrada el ' + fecha(o.fechaCierre) : '') : cambioTxt(o)}</td>
+      <td data-t="Estado">${estadoTxt(o)}</td>
+      <td><button class="mini" onclick="desligar('${esc(o.po)}')">Desligar</button></td>
+    </tr>`).join('');
+}
+
+// ===== Inicio =====
+if (sesion) { $('nombreBarra').textContent = sesion.nombre; mostrar('vPrincipal'); cargarMias(); }
+else mostrar('vLogin');
+</script>
+</body>
+</html>
