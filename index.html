@@ -285,7 +285,7 @@ function cambioTxt(o) {
 function estadoTxt(o) {
   return o.estado === 'CERRADA'
     ? '<span class="badge b-cerrada">Orden cerrada y cargada a inventario</span>'
-    : `<span class="badge b-abierta">Abierta</span>${o.status ? `<br><small style="color:var(--gris)">${esc(o.status)}</small>` : ''}`;
+    : '<span class="badge b-abierta">Abierta</span>';
 }
 
 // ===== Buscar / seguir =====
