@@ -57,6 +57,8 @@
   th{text-align:left;color:var(--gris);font-weight:600;font-size:12px;text-transform:uppercase;padding:8px;border-bottom:2px solid var(--borde)}
   td{padding:10px 8px;border-bottom:1px solid var(--borde);vertical-align:top}
   tr.cerrada td{background:#f8fafc;color:var(--gris)}
+  .col-cambio{min-width:190px}
+  .detalle-cambio{display:block;font-size:11.5px;color:var(--gris);margin-top:2px;white-space:nowrap}
   .mini{background:none;border:1px solid var(--rojo);color:var(--rojo);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
   .refrescar{background:#fff;border:1px solid var(--azul);color:var(--azul);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:600}
   .vacio{color:var(--gris);text-align:center;padding:20px}
@@ -162,7 +164,7 @@
       <table>
         <thead><tr>
           <th>PO</th><th>Proveedor</th><th>Proyecto</th><th>Orden asociada</th>
-          <th>Fecha de llegada</th><th>Último cambio</th><th>Estado</th><th></th>
+          <th>Fecha de llegada</th><th class="col-cambio">Último cambio</th><th></th>
         </tr></thead>
         <tbody id="tablaMias"></tbody>
       </table>
@@ -328,7 +330,19 @@ function cambioTxt(o) {
   const d = o.dias;
   let t = d === null ? 'Fecha modificada' : d > 0 ? `▲ Atraso ${d} día${d === 1 ? '' : 's'}` : d < 0 ? `▼ Adelanto ${-d} día${d === -1 ? '' : 's'}` : 'Misma fecha';
   const cls = d > 0 ? 'atraso' : d < 0 ? 'adelanto' : '';
-  return `<span class="${cls}">${t}</span><br><small style="color:var(--gris)">antes ${fecha(o.fechaAnterior)} · ${fecha(o.ultimoCambio)}</small>`;
+  return `<span class="${cls}">${t}</span><span class="detalle-cambio">antes ${fecha(o.fechaAnterior)} · Act. ${fechaCorta(o.ultimoCambio)}</span>`;
+}
+// "2026-12-10 18:52" → "10/12 6:52pm"
+function fechaCorta(s) {
+  if (!s) return '';
+  const [d, h] = String(s).split(' ');
+  const p = d.split('-');
+  let txt = p.length === 3 ? `${p[2]}/${p[1]}` : d;
+  if (h) {
+    const [hh, mm] = h.split(':').map(Number);
+    txt += ` ${hh % 12 || 12}:${String(mm || 0).padStart(2, '0')}${hh < 12 ? 'am' : 'pm'}`;
+  }
+  return txt;
 }
 function estadoTxt(o) {
   return o.estado === 'CERRADA'
@@ -412,9 +426,9 @@ function ordenLista(a, b) {
 async function cargarMias(boton) {
   const r = await api({ accion: 'misOrdenes', token: sesion.token }, boton);
   const tb = $('tablaMias');
-  if (!r.ok) { tb.innerHTML = `<tr><td colspan="8" class="vacio">${esc(r.error)}</td></tr>`; return; }
+  if (!r.ok) { tb.innerHTML = `<tr><td colspan="7" class="vacio">${esc(r.error)}</td></tr>`; return; }
   $('ultimaCarga').textContent = r.ultimaCarga ? 'Datos de SAP actualizados: ' + fecha(r.ultimaCarga) : '';
-  if (!r.ordenes.length) { tb.innerHTML = '<tr><td colspan="8" class="vacio">Aún no sigues ninguna orden. Búscala arriba y presiona SEGUIR.</td></tr>'; return; }
+  if (!r.ordenes.length) { tb.innerHTML = '<tr><td colspan="7" class="vacio">Aún no sigues ninguna orden. Búscala arriba y presiona SEGUIR.</td></tr>'; return; }
   r.ordenes.sort(ordenLista);
   tb.innerHTML = r.ordenes.map(o => `
     <tr class="${o.estado === 'CERRADA' ? 'cerrada' : ''}">
@@ -423,8 +437,9 @@ async function cargarMias(boton) {
       <td data-t="Proyecto">${esc(o.proyecto)}</td>
       <td data-t="Orden asociada">${esc(o.referencia)}</td>
       <td data-t="Fecha de llegada"><b>${o.estado === 'CERRADA' ? '—' : fecha(o.fechaEntrega)}</b></td>
-      <td data-t="Último cambio">${o.estado === 'CERRADA' ? (o.fechaCierre ? 'Cerrada el ' + fecha(o.fechaCierre) : '') : cambioTxt(o)}</td>
-      <td data-t="Estado">${estadoTxt(o)}</td>
+      <td data-t="Último cambio" class="col-cambio">${o.estado === 'CERRADA'
+        ? `<span class="badge b-cerrada">Orden cerrada y cargada a inventario</span>${o.fechaCierre ? `<span class="detalle-cambio">Act. ${fechaCorta(o.fechaCierre)}</span>` : ''}`
+        : cambioTxt(o)}</td>
       <td><button class="mini" onclick="desligar('${esc(o.po)}')">Desligar</button></td>
     </tr>`).join('');
 }
