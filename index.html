@@ -53,6 +53,7 @@
   td{padding:10px 8px;border-bottom:1px solid var(--borde);vertical-align:top}
   tr.cerrada td{background:#f8fafc;color:var(--gris)}
   .mini{background:none;border:1px solid var(--rojo);color:var(--rojo);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px}
+  .refrescar{background:#fff;border:1px solid var(--azul);color:var(--azul);border-radius:6px;padding:6px 12px;cursor:pointer;font-size:13px;font-weight:600}
   .vacio{color:var(--gris);text-align:center;padding:20px}
   .pie{color:var(--gris);font-size:12px;text-align:right;margin-top:8px}
   .oculto{display:none!important}
@@ -147,7 +148,10 @@
     </div>
 
     <div class="tarjeta">
-      <h3 style="margin:0 0 12px;color:var(--azul-osc)">Órdenes que estoy siguiendo</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin:0 0 12px">
+        <h3 style="margin:0;color:var(--azul-osc)">Órdenes que estoy siguiendo</h3>
+        <button class="refrescar" id="btnRefrescar" onclick="refrescarTodo()">↻ Actualizar</button>
+      </div>
       <table>
         <thead><tr>
           <th>PO</th><th>Proveedor</th><th>Proyecto</th><th>Orden asociada</th>
@@ -319,8 +323,26 @@ async function desligar(po) {
 }
 function confirmarDesligar(po) { return window.confirm(`¿Dejar de seguir la PO ${po}? Ya no recibirás avisos de esta orden.`); }
 
-async function cargarMias() {
-  const r = await api({ accion: 'misOrdenes', token: sesion.token });
+// ===== Actualización automática =====
+// Cada 60 s (solo si la pestaña está visible) y cada vez que vuelves a la app.
+async function refrescarTodo() {
+  if (!sesion) return;
+  await cargarMias($('btnRefrescar'));
+  if (ordenActual && !$('resultado').classList.contains('oculto')) {
+    const r = await api({ accion: 'buscar', token: sesion.token, po: ordenActual.po });
+    if (r.ok) {
+      ordenActual = r.orden;
+      $('rFecha').textContent = fecha(r.orden.fechaEntrega);
+      $('rEstado').innerHTML = estadoTxt(r.orden);
+      pintarBotones(r.siguiendo, r.orden.estado === 'CERRADA');
+    }
+  }
+}
+setInterval(() => { if (sesion && !document.hidden) refrescarTodo(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && sesion) refrescarTodo(); });
+
+async function cargarMias(boton) {
+  const r = await api({ accion: 'misOrdenes', token: sesion.token }, boton);
   const tb = $('tablaMias');
   if (!r.ok) { tb.innerHTML = `<tr><td colspan="8" class="vacio">${esc(r.error)}</td></tr>`; return; }
   $('ultimaCarga').textContent = r.ultimaCarga ? 'Datos de SAP actualizados: ' + r.ultimaCarga : '';
