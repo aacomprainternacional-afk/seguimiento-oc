@@ -265,10 +265,18 @@ function salir() {
 }
 
 // ===== Formatos =====
-function fecha(iso) { if (!iso) return '—'; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+function fecha(iso) {
+  if (!iso) return '—';
+  const [d, h] = String(iso).split(' ');
+  const p = d.split('-');
+  return (p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d) + (h ? ' ' + h : '');
+}
+const HORAS_CAMBIO_VISIBLE = 24;   // después de 24 h sin otro cambio vuelve a "Sin cambios"
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 function cambioTxt(o) {
-  if (!o.ultimoCambio) return '<span style="color:var(--gris)">Sin cambios</span>';
+  if (!o.ultimoCambio || (o.horasDesdeCambio != null && o.horasDesdeCambio > HORAS_CAMBIO_VISIBLE)) {
+    return '<span style="color:var(--gris)">Sin cambios</span>';
+  }
   const d = o.dias;
   let t = d === null ? 'Fecha modificada' : d > 0 ? `▲ Atraso ${d} día${d === 1 ? '' : 's'}` : d < 0 ? `▼ Adelanto ${-d} día${d === -1 ? '' : 's'}` : 'Misma fecha';
   const cls = d > 0 ? 'atraso' : d < 0 ? 'adelanto' : '';
