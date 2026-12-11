@@ -52,6 +52,7 @@
   .badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap}
   .b-abierta{background:#dbeafe;color:var(--azul-osc)}
   .b-cerrada{background:#dcfce7;color:var(--verde)}
+  .b-ingresado{background:#fff;color:var(--azul);border:2px solid var(--azul);padding:3px 14px;font-weight:700;letter-spacing:.04em}
   .atraso{color:var(--rojo);font-weight:600} .adelanto{color:var(--verde);font-weight:600}
   table{width:100%;border-collapse:collapse;font-size:14px}
   th{text-align:left;color:var(--gris);font-weight:600;font-size:12px;text-transform:uppercase;padding:8px;border-bottom:2px solid var(--borde)}
@@ -346,7 +347,7 @@ function fechaCorta(s) {
 }
 function estadoTxt(o) {
   return o.estado === 'CERRADA'
-    ? '<span class="badge b-cerrada">Orden cerrada y cargada a inventario</span>'
+    ? '<span class="badge b-ingresado">INGRESADO</span>'
     : '<span class="badge b-abierta">Abierta</span>';
 }
 
@@ -417,9 +418,11 @@ function cambioReciente(o) {
          !(o.horasDesdeCambio != null && o.horasDesdeCambio > HORAS_CAMBIO_VISIBLE);
 }
 function ordenLista(a, b) {
-  const g = o => o.estado === 'CERRADA' ? 2 : cambioReciente(o) ? 0 : 1;
+  // INGRESADO cuenta como cambio reciente (arriba), ordenado por la hora del evento
+  const g = o => (o.estado === 'CERRADA' || cambioReciente(o)) ? 0 : 1;
+  const t = o => (o.estado === 'CERRADA' ? o.fechaCierre : o.ultimoCambio) || '';
   if (g(a) !== g(b)) return g(a) - g(b);
-  if (g(a) === 0 && a.ultimoCambio !== b.ultimoCambio) return b.ultimoCambio.localeCompare(a.ultimoCambio);
+  if (g(a) === 0 && t(a) !== t(b)) return t(b).localeCompare(t(a));
   return (a.fechaEntrega || '9999').localeCompare(b.fechaEntrega || '9999');
 }
 
@@ -438,7 +441,7 @@ async function cargarMias(boton) {
       <td data-t="Orden asociada">${esc(o.referencia)}</td>
       <td data-t="Fecha de llegada"><b>${o.estado === 'CERRADA' ? '—' : fecha(o.fechaEntrega)}</b></td>
       <td data-t="Último cambio" class="col-cambio">${o.estado === 'CERRADA'
-        ? `<span class="badge b-cerrada">Orden cerrada y cargada a inventario</span>${o.fechaCierre ? `<span class="detalle-cambio">Act. ${fechaCorta(o.fechaCierre)}</span>` : ''}`
+        ? `<span class="badge b-ingresado">INGRESADO</span>${o.fechaCierre ? `<span class="detalle-cambio">Act. ${fechaCorta(o.fechaCierre)}</span>` : ''}`
         : cambioTxt(o)}</td>
       <td><button class="mini" onclick="desligar('${esc(o.po)}')">Desligar</button></td>
     </tr>`).join('');
