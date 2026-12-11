@@ -11,10 +11,12 @@
   }
   *{box-sizing:border-box}
   body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--fondo);color:var(--texto)}
-  header{background:var(--azul-osc);color:#fff;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  header h1{font-size:18px;margin:0;font-weight:600}
-  header .usuario{font-size:14px;display:flex;align-items:center;gap:10px}
-  header button{background:transparent;border:1px solid #93c5fd;color:#fff;border-radius:6px;padding:5px 10px;cursor:pointer}
+  header{background:#fff;border-bottom:3px solid #e2e8f0;padding:14px 20px 12px;position:relative;text-align:center}
+  .marca{font-size:26px;font-weight:800;letter-spacing:.06em;color:#1e88e5;margin:0}
+  .submarca{font-size:16px;font-weight:600;color:#475569;margin:4px 0 0}
+  header .usuario{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:14px;display:flex;align-items:center;gap:10px;color:#334155}
+  header button{background:#fff;border:1px solid #cbd5e1;color:#334155;border-radius:6px;padding:5px 10px;cursor:pointer}
+  header button:hover{border-color:var(--azul);color:var(--azul)}
   main{max-width:980px;margin:0 auto;padding:20px 14px 40px}
   .tarjeta{background:#fff;border:1px solid var(--borde);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .centro{max-width:380px;margin:40px auto}
@@ -23,7 +25,10 @@
   label{display:block;font-size:13px;color:var(--gris);margin:12px 0 4px}
   input{width:100%;padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:16px}
   input:focus{outline:2px solid #93c5fd;border-color:var(--azul)}
-  input.pin{letter-spacing:12px;text-align:center;font-size:26px;font-weight:600}
+  .pin-cajas{display:flex;justify-content:center;gap:12px;margin:6px 0 2px}
+  .pin-cajas input{width:60px;height:68px;padding:0;text-align:center;font-size:30px;font-weight:700;border:2px solid #cbd5e1;border-radius:10px;-webkit-text-security:disc}
+  .pin-cajas input:focus{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px #bfdbfe}
+  .pin-label{text-align:center;font-weight:600;color:#334155;font-size:14px}
   .btn{display:inline-block;width:100%;padding:12px;border:0;border-radius:8px;font-size:16px;font-weight:600;cursor:pointer;margin-top:16px}
   .btn:disabled{opacity:.45;cursor:not-allowed}
   .btn-azul{background:var(--azul);color:#fff}
@@ -61,7 +66,8 @@
   @media (max-width:640px){
     .datos{grid-template-columns:1fr}
     .acciones{flex-direction:column}
-    header h1{font-size:15px}
+    .marca{font-size:20px} .submarca{font-size:13px}
+    header .usuario{position:static;transform:none;justify-content:center;margin-top:8px}
     thead{display:none}
     table,tbody,tr,td{display:block;width:100%}
     tr{border:1px solid var(--borde);border-radius:10px;margin-bottom:10px;padding:6px 4px;background:#fff}
@@ -73,7 +79,8 @@
 <body>
 
 <header>
-  <h1>Seguimiento Órdenes de Compra de Importación</h1>
+  <p class="marca">ACCESOS AUTOMÁTICOS</p>
+  <p class="submarca">Seguimiento Órdenes de Compra de Importación</p>
   <div class="usuario oculto" id="barraUsuario">
     <span id="nombreBarra"></span>
     <button onclick="salir()">Salir</button>
@@ -94,8 +101,8 @@
       <label for="loginEmail">Correo</label>
       <input id="loginEmail" type="email" autocomplete="email" placeholder="nombre@empresa.com">
     </div>
-    <label for="loginPin">PIN (4 dígitos)</label>
-    <input id="loginPin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••">
+    <label class="pin-label">Ingrese el PIN (4 dígitos)</label>
+    <div class="pin-cajas" id="loginPin"></div>
     <button class="btn btn-azul" id="btnEntrar" onclick="entrar()">Entrar</button>
     <div class="msg" id="msgLogin"></div>
     <button class="enlace" id="btnOtroUsuario" onclick="otroUsuario()">¿No eres tú? Usar otro correo</button><br>
@@ -111,10 +118,10 @@
     <input id="regNombre" autocomplete="name">
     <label for="regEmail">Correo (aquí te llegan los avisos)</label>
     <input id="regEmail" type="email" autocomplete="email">
-    <label for="regPin">PIN de 4 dígitos</label>
-    <input id="regPin" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
-    <label for="regPin2">Repite el PIN</label>
-    <input id="regPin2" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password">
+    <label class="pin-label">Crea tu PIN (4 dígitos)</label>
+    <div class="pin-cajas" id="regPin"></div>
+    <label class="pin-label">Repite el PIN</label>
+    <div class="pin-cajas" id="regPin2"></div>
     <button class="btn btn-azul" id="btnRegistrar" onclick="registrar()">Crear perfil</button>
     <div class="msg" id="msgRegistro"></div>
     <button class="enlace" onclick="mostrar('vLogin')">← Ya tengo perfil</button>
@@ -202,17 +209,49 @@ function prepararLogin() {
   $('loginNuevo').classList.toggle('oculto', hay);
   $('btnOtroUsuario').classList.toggle('oculto', !hay);
   if (hay) { $('nombreRecordado').textContent = recordado.nombre; $('emailRecordado').textContent = recordado.email; }
-  $('loginPin').value = '';
+  limpiarPin('loginPin');
   msg('msgLogin', '');
-  setTimeout(() => (hay ? $('loginPin') : $('loginEmail')).focus(), 50);
+  setTimeout(() => (hay ? enfocarPin('loginPin') : $('loginEmail').focus()), 50);
 }
 
 function otroUsuario() { recordado = null; prepararLogin(); }
 
-function soloDigitos(el) { el.addEventListener('input', () => { el.value = el.value.replace(/\D/g, '').slice(0, 4); }); }
-['loginPin', 'regPin', 'regPin2'].forEach(id => soloDigitos($(id)));
-$('loginPin').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
-$('loginPin').addEventListener('input', e => { if (e.target.value.length === 4 && recordado) entrar(); });
+// ===== PIN en 4 cuadros =====
+function crearPin(id, alCompletar) {
+  const cont = $(id);
+  for (let i = 0; i < 4; i++) {
+    const inp = document.createElement('input');
+    inp.type = 'tel'; inp.inputMode = 'numeric'; inp.maxLength = 1; inp.autocomplete = 'off';
+    inp.setAttribute('aria-label', 'Dígito ' + (i + 1));
+    inp.addEventListener('input', () => {
+      inp.value = inp.value.replace(/\D/g, '').slice(-1);
+      if (inp.value && i < 3) cont.children[i + 1].focus();
+      if (leerPin(id).length === 4 && alCompletar) alCompletar();
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !inp.value && i > 0) { cont.children[i - 1].focus(); cont.children[i - 1].value = ''; e.preventDefault(); }
+      if (e.key === 'ArrowLeft' && i > 0) cont.children[i - 1].focus();
+      if (e.key === 'ArrowRight' && i < 3) cont.children[i + 1].focus();
+      if (e.key === 'Enter' && alCompletar) alCompletar();
+    });
+    inp.addEventListener('paste', e => {
+      const t = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+      if (!t) return;
+      e.preventDefault();
+      [...t].forEach((d, k) => { cont.children[k].value = d; });
+      cont.children[Math.min(t.length, 3)].focus();
+      if (t.length === 4 && alCompletar) alCompletar();
+    });
+    inp.addEventListener('focus', () => inp.select());
+    cont.appendChild(inp);
+  }
+}
+function leerPin(id) { return [...$(id).children].map(x => x.value).join(''); }
+function limpiarPin(id) { [...$(id).children].forEach(x => { x.value = ''; }); }
+function enfocarPin(id) { $(id).children[0].focus(); }
+crearPin('loginPin', () => entrar());
+crearPin('regPin', () => enfocarPin('regPin2'));
+crearPin('regPin2', () => registrar());
 $('txtPO').addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
 
 function iniciarSesion(r) {
@@ -226,14 +265,18 @@ function iniciarSesion(r) {
   $('txtPO').focus();
 }
 
+let entrando = false;
 async function entrar() {
+  if (entrando) return;
   const email = recordado ? recordado.email : $('loginEmail').value.trim();
-  const pin = $('loginPin').value;
+  const pin = leerPin('loginPin');
   if (!email) return msg('msgLogin', 'Escribe tu correo', 'error');
   if (pin.length !== 4) return msg('msgLogin', 'El PIN es de 4 dígitos', 'error');
   msg('msgLogin', 'Entrando…');
+  entrando = true;
   const r = await api({ accion: 'login', email, pin }, $('btnEntrar'));
-  if (!r.ok) { $('loginPin').value = ''; return msg('msgLogin', r.error, 'error'); }
+  entrando = false;
+  if (!r.ok) { limpiarPin('loginPin'); enfocarPin('loginPin'); return msg('msgLogin', r.error, 'error'); }
   iniciarSesion(r);
 }
 
@@ -247,7 +290,7 @@ async function recuperar() {
 
 async function registrar() {
   const nombre = $('regNombre').value.trim(), email = $('regEmail').value.trim();
-  const pin = $('regPin').value, pin2 = $('regPin2').value;
+  const pin = leerPin('regPin'), pin2 = leerPin('regPin2');
   if (!nombre || !email) return msg('msgRegistro', 'Completa nombre y correo', 'error');
   if (pin.length !== 4) return msg('msgRegistro', 'El PIN debe ser de 4 dígitos', 'error');
   if (pin !== pin2) return msg('msgRegistro', 'Los PIN no coinciden', 'error');
@@ -269,7 +312,12 @@ function fecha(iso) {
   if (!iso) return '—';
   const [d, h] = String(iso).split(' ');
   const p = d.split('-');
-  return (p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d) + (h ? ' ' + h : '');
+  return (p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : d) + (h ? ' ' + horaAmPm(h) : '');
+}
+function horaAmPm(h) {
+  const [hh, mm] = h.split(':').map(Number);
+  if (isNaN(hh)) return h;
+  return `${hh % 12 || 12}:${String(mm || 0).padStart(2, '0')} ${hh < 12 ? 'a. m.' : 'p. m.'}`;
 }
 const HORAS_CAMBIO_VISIBLE = 24;   // después de 24 h sin otro cambio vuelve a "Sin cambios"
 function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -349,12 +397,25 @@ async function refrescarTodo() {
 setInterval(() => { if (sesion && !document.hidden) refrescarTodo(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && sesion) refrescarTodo(); });
 
+// Orden: 1) con cambio reciente (el más reciente primero)  2) resto por fecha de llegada  3) cerradas al final
+function cambioReciente(o) {
+  return o.estado !== 'CERRADA' && !!o.ultimoCambio &&
+         !(o.horasDesdeCambio != null && o.horasDesdeCambio > HORAS_CAMBIO_VISIBLE);
+}
+function ordenLista(a, b) {
+  const g = o => o.estado === 'CERRADA' ? 2 : cambioReciente(o) ? 0 : 1;
+  if (g(a) !== g(b)) return g(a) - g(b);
+  if (g(a) === 0 && a.ultimoCambio !== b.ultimoCambio) return b.ultimoCambio.localeCompare(a.ultimoCambio);
+  return (a.fechaEntrega || '9999').localeCompare(b.fechaEntrega || '9999');
+}
+
 async function cargarMias(boton) {
   const r = await api({ accion: 'misOrdenes', token: sesion.token }, boton);
   const tb = $('tablaMias');
   if (!r.ok) { tb.innerHTML = `<tr><td colspan="8" class="vacio">${esc(r.error)}</td></tr>`; return; }
-  $('ultimaCarga').textContent = r.ultimaCarga ? 'Datos de SAP actualizados: ' + r.ultimaCarga : '';
+  $('ultimaCarga').textContent = r.ultimaCarga ? 'Datos de SAP actualizados: ' + fecha(r.ultimaCarga) : '';
   if (!r.ordenes.length) { tb.innerHTML = '<tr><td colspan="8" class="vacio">Aún no sigues ninguna orden. Búscala arriba y presiona SEGUIR.</td></tr>'; return; }
+  r.ordenes.sort(ordenLista);
   tb.innerHTML = r.ordenes.map(o => `
     <tr class="${o.estado === 'CERRADA' ? 'cerrada' : ''}">
       <td data-t="PO"><b>${esc(o.po)}</b></td>
